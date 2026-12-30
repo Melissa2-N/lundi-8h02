@@ -71,6 +71,20 @@ body.blue{background:var(--blue);color:var(--bg)}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:14px;animation:drop .4s;pointer-events:none}
 #mood{font-size:36px}
 .shake{animation:shake .4s}
+button.good,button.alt.good,button.bad,button.alt.bad,button.sel,button.alt.sel{color:#fff;opacity:1}
+button.good,button.alt.good{background:#13804a;border-color:#13804a}
+button.bad,button.alt.bad{background:#c62828;border-color:#c62828}
+button.sel,button.alt.sel{background:var(--blue);border-color:var(--blue)}
+button:disabled:not(.good,.bad,.sel){opacity:.45}
+.fly{position:fixed;right:24px;top:220px;font:600 30px Fraunces,Georgia,serif;color:#c62828;pointer-events:none;animation:fly .9s forwards}
+@keyframes fly{to{transform:translateY(-130px);opacity:0}}
+.prog{display:flex;gap:6px;margin-top:14px}
+.prog i{flex:1;height:8px;border-radius:4px;background:#0b0d121f}
+.prog i.done{background:var(--blue)}
+.prog i.now{background:var(--blue);animation:blink 1s infinite}
+.enter{animation:slide .4s backwards}
+@keyframes slide{from{opacity:0;transform:translateX(40px)}}
+.ok{color:#13804a}
 @keyframes drop{from{opacity:0;transform:translateY(-24px)}}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -132,36 +146,41 @@ const metiers={'Une menuiserie':[weeksM,urgencesM,pingsM],'Un restaurant':[[[{"t
 function choose(k){[weeks,urgences,pings]=metiers[k];begin(0)}
 function urgent(n){
 if(n===urgences.length)return task();
-const u=urgences[n];frame({t:u[0],mail:u[1]});
+const u=urgences[n];step=n;frame({t:u[0],mail:u[1]});
 if(round===0){say('Chaque choix vous coûte du temps.');
-[u[2],u[3]].forEach(c=>btn(c[0],()=>{penalty+=c[1];urgent(n+1)},'alt choice'));
+[u[2],u[3]].forEach(c=>btn(c[0],e=>{const b=e.currentTarget;freeze();b.classList.add('sel');penalty+=c[1];fly(c[0].slice(c[0].lastIndexOf('(')+1,-1));setTimeout(()=>urgent(n+1),600)},'alt choice'));
 }else{say('L’agent a préparé la réponse.');
-btn('Relire et valider ('+u[4]*4+' min)',()=>{penalty+=u[4];urgent(n+1)});
+btn('Relire et valider ('+u[4]*4+' min)',e=>{penalty+=u[4];good(e.currentTarget,()=>urgent(n+1))});
 }
 }
+let step=0;
+function fly(t){const f=document.createElement('div');f.className='fly';f.textContent='+'+t;document.body.appendChild(f);setTimeout(()=>f.remove(),900)}
+function freeze(){document.querySelectorAll('#act button').forEach(x=>x.disabled=true)}
+function good(b,then){freeze();b.classList.add('good');b.textContent='✓ '+b.textContent;if(then)setTimeout(then,600)}
+function bad(b,cost){if(!b.classList.contains('bad')){b.classList.add('bad');b.textContent='✗ '+b.textContent}b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');fly(cost)}
 function frame(k){
-show('<div class="bar"><span id="unread"></span><span id="mood" aria-hidden="true"></span><span class="time" id="clock">'+fmt(secs())+'</span></div><h2>'+k.t+'</h2><p>'+k.mail+'</p><div id="zone"></div><p id="msg" role="status"></p><div id="act"></div>');
+show('<div class="bar"><span id="unread"></span><span id="mood" aria-hidden="true"></span><span class="time" id="clock">'+fmt(secs())+'</span></div><div class="prog" aria-label="Étape '+(step+1)+' sur 6">'+[0,1,2,3,4,5].map(j=>'<i class="'+(j<step?'done':j===step?'now':'')+'"></i>').join('')+'</div><div class="enter"><h2>'+['📞','📅','🙋','🧾','💶','📝'][step]+' '+k.t+'</h2><p>'+k.mail+'</p><div id="zone"></div><p id="msg" role="status"></p><div id="act"></div></div>');
 }
 function task(){
-const k=weeks[round][i];frame(k);
+const k=weeks[round][i];step=3+i;frame(k);
 if(round===0){
 say('Ouvrez le bon dossier. Traiter à la main : +'+couts[i][1]+'.');
-['Tarifs','Factures','Notes de réunion'].forEach(d=>btn(d,()=>{if(d===k.doc)answer(k);else{penalty+=9;say('Mauvais dossier : 36 minutes perdues.')}},'alt'));
+['Tarifs','Factures','Notes de réunion'].forEach(d=>btn(d,e=>{if(d===k.doc)good(e.currentTarget,()=>answer(k));else{bad(e.currentTarget,'36 min');penalty+=9;say('Mauvais dossier : 36 minutes perdues.')}},'alt'));
 }else{
 const z=document.getElementById('zone');
-['📧 L’agent lit le message','📂 Il ouvre : '+k.doc,'✍️ Il rédige le brouillon','✋ Il attend votre accord'].forEach((t,n)=>z.insertAdjacentHTML('beforeend','<div class="step" style="animation-delay:'+n*.6+'s">'+t+'</div>'));
+['📧 L’agent lit le message','📂 Il ouvre : '+k.doc,'✍️ Il rédige le brouillon','✋ Il attend votre accord'].forEach((t,n)=>{z.insertAdjacentHTML('beforeend','<div class="step" style="animation-delay:'+n*.6+'s">'+t+'</div>');const d=z.lastChild;if(n<3)setTimeout(()=>d.insertAdjacentHTML('beforeend',' <b class="ok">✓</b>'),(n+1)*600)});
 setTimeout(()=>{
 document.getElementById('zone').innerHTML='<p><b>L’agent a préparé :</b></p><div class="box">'+k.draft+'</div><p><b>'+k.doc+', sa source :</b></p><div class="box">'+k.src+'</div>';
-btn('Valider et envoyer',()=>{if(k.err){penalty+=24;say('Attention, erreur envoyée ! '+k.err+' 1 h 36 pour rattraper.');lock()}else next()});
-btn('Il y a une erreur',()=>{if(k.err){caught=true;say('Bien vu. '+k.err+' Corrigé avant envoi.');lock()}else{penalty+=9;say('Ce brouillon est juste : 36 minutes perdues.')}},'alt');
-},2400);
+btn('Valider et envoyer',e=>{if(k.err){bad(e.currentTarget,'1 h 36');penalty+=24;say('Attention, erreur envoyée ! '+k.err+' 1 h 36 pour rattraper.');lock()}else good(e.currentTarget,next)});
+btn('Il y a une erreur',e=>{if(k.err){good(e.currentTarget);caught=true;say('Bien vu. '+k.err+' Corrigé avant envoi.');lock()}else{bad(e.currentTarget,'36 min');penalty+=9;say('Ce brouillon est juste : 36 minutes perdues.')}},'alt');
+},2600);
 }
 }
-function lock(){document.getElementById('act').innerHTML='';btn('Continuer',next)}
+function lock(){freeze();btn('Continuer',next)}
 function answer(k){
 document.getElementById('zone').innerHTML='<div class="box">'+k.src+'</div>';
 document.getElementById('act').innerHTML='';say('Quelle réponse envoyez-vous ?');
-[k.ok,...k.bad].sort(()=>Math.random()-.5).forEach(a=>btn(a,()=>{if(a===k.ok){penalty+=couts[i][0];next()}else{penalty+=15;say('Erreur : 1 heure pour corriger.')}},'alt choice'));
+[k.ok,...k.bad].sort(()=>Math.random()-.5).forEach(a=>btn(a,e=>{if(a===k.ok){penalty+=couts[i][0];good(e.currentTarget,next)}else{bad(e.currentTarget,'1 h');penalty+=15;say('Erreur : 1 heure pour corriger.')}},'alt choice'));
 }
 function next(){
 if(++i<3)return task();
