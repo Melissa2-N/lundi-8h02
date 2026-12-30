@@ -35,7 +35,8 @@ body.blue{background:var(--blue);color:var(--bg)}
 .blue .box{color:var(--ink)}
 .ring .phone{animation:buzz .45s .6s,buzz .45s 2.2s}
 @keyframes buzz{20%,60%{transform:translateX(-7px) rotate(-1.5deg)}40%,80%{transform:translateX(7px) rotate(1.5deg)}}
-.line{text-align:center;font-weight:600}
+.role{background:var(--bg);color:var(--blue);font:600 28px/1.2 Fraunces,Georgia,serif;text-align:center;padding:16px;border-radius:12px}
+.line{text-align:center}
 .blue button.link{display:block;background:none;border:0;color:var(--bg);font-weight:400;font-size:15px;text-decoration:underline;padding:10px 0}
 .phone{max-width:320px;margin:20px auto;background:var(--bg);color:var(--ink);border:10px solid var(--ink);border-radius:38px;overflow:hidden}
 .status{text-align:center;font-weight:600;font-size:14px;padding:8px}
@@ -68,12 +69,12 @@ const weeks=[
 {t:'Une réunion à résumer',mail:'Léa : « Qui fait quoi cette semaine ? »',doc:'Notes de réunion',src:'Commander les vitrages : Léa\nVisite chez M. Faure : Karim\nValider les congés : vous',ok:'Léa : vitrages. Karim : visite. Vous : congés.',bad:['Karim : vitrages. Léa : visite. Vous : congés.','Léa : vitrages. Vous : visite. Karim : congés.'],draft:'Léa commande les vitrages, Karim visite M. Faure, vous validez les congés.'}
 ]];
 let round,i,start,penalty,unread,timer,times=[],caught;
-const fmt=s=>{const m=Math.min(482+s*6,1439);return Math.floor(m/60)%24+' h '+String(m%60).padStart(2,'0')};
+const fmt=s=>{const m=Math.min(482+s*4,1439);return Math.floor(m/60)%24+' h '+String(m%60).padStart(2,'0')};
 const secs=()=>Math.floor((Date.now()-start)/1000)+penalty;
 let demos=[];
 function demo(){
 show('<h1 id="dh"></h1><h2 id="dt" role="status"></h2><div id="act"></div>',true);
-[['8 h 02','Les imprévus et les dossiers tombent.'],['20 h','Seul, la journée déborde. Le match est raté.'],['Avec l’agent','Il prépare, vous relisez et vous validez.'],['18 h ?','À vous de tenir votre promesse.']].forEach((d,n)=>demos.push(setTimeout(()=>{['dh','dt'].forEach((id,j)=>{const e=document.getElementById(id);e.textContent=d[j];e.classList.remove('step');void e.offsetWidth;e.classList.add('step')})},n*2500)));
+[['8 h 02','Les imprévus et les dossiers tombent.'],['Après 18 h','Seul, la journée déborde. Le match est raté.'],['Avec l’agent','Il prépare, vous relisez et vous validez.'],['18 h ?','À vous de tenir votre promesse.']].forEach((d,n)=>demos.push(setTimeout(()=>{['dh','dt'].forEach((id,j)=>{const e=document.getElementById(id);e.textContent=d[j];e.classList.remove('step');void e.offsetWidth;e.classList.add('step')})},n*2500)));
 btn('Je m’y mets',()=>begin(0));
 btn('Retour',home,'link');
 }
@@ -81,33 +82,33 @@ function show(html,blue){demos.forEach(clearTimeout);demos=[];document.body.clas
 const pings=['📱 Mme Roux : « Vous avez vu mon message ? »','📞 Appel manqué : le fournisseur de bois','💬 Karim : « Patron, on commence quoi ? »','📱 Léo : « Tu seras là à 18 h, hein ? »','📧 La banque : « Un document manque »'];
 let ping=0,nextPing=0;
 function toast(){const d=document.createElement('div');d.className='toast';d.setAttribute('aria-hidden','true');d.textContent=pings[ping++%pings.length];document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
-function phone(hour,msgs){return '<div class="phone"><div class="status">'+hour+'</div><div class="who"><span>L</span>Léo</div><div class="chat">'+msgs.map((m,j)=>'<div class="bubble'+(m[0]?' me':'')+'" style="animation-delay:'+(j*1.6+.6)+'s">'+m[1]+'</div>').join('')+'</div></div>'}
+function phone(hour,msgs){return '<div class="phone"><div class="status">'+hour+'</div><div class="who"><span>👦</span>Léo, votre fils</div><div class="chat">'+msgs.map((m,j)=>'<div class="bubble'+(m[0]?' me':'')+'" style="animation-delay:'+(j*1.6+.6)+'s">'+m[1]+'</div>').join('')+'</div></div>'}
 function btn(label,fn,cls){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=fn;document.getElementById('act').appendChild(b);return b}
 const say=t=>{const m=document.getElementById('msg');m.textContent=t;m.classList.remove('shake');if(/perdue|corriger|envoyée/.test(t)){void m.offsetWidth;m.classList.add('shake')}};
 function home(){
 times=[];
-show('<h1>Lundi, 8 h 02.</h1><div class="ring">'+phone('8:02',[[0,'Tu viens à mon match à 18 h ? ⚽'],[1,'Promis.']])+'</div><p class="line">Vous dirigez une menuiserie. 1 seconde = 6 minutes.</p><div id="act"></div>',true);
+show('<h1>Lundi, 8 h 02.</h1><div class="ring">'+phone('8:02',[[0,'Coucou, c’est moi ! Tu viens voir mon match à 18 h ? ⚽'],[1,'Promis.']])+'</div><div class="role">Bonjour ! Aujourd’hui, vous dirigez une menuiserie.</div><p class="line">1 seconde = 4 minutes</p><div id="act"></div>',true);
 btn('Je m’y mets',()=>begin(0));
 btn('Voir la démo en 10 s',demo,'link');
 }
 function begin(r){
 round=r;i=0;penalty=0;unread=3;caught=false;start=Date.now();
 clearInterval(timer);nextPing=Date.now()+4000;
-timer=setInterval(()=>{const c=document.getElementById('clock');if(!c)return;c.textContent=fmt(secs());if(round===0&&(Date.now()-start)%5000<250)unread++;document.getElementById('unread').textContent=round?'Agent prêt':unread+' mails non lus';const s=secs();document.getElementById('mood').textContent=round?'🙂':s<40?'🙂':s<70?'😅':s<100?'😰':'🤯';if(!round&&Date.now()>nextPing){nextPing+=9000;toast()}},250);
+timer=setInterval(()=>{const c=document.getElementById('clock');if(!c)return;c.textContent=fmt(secs());if(round===0&&(Date.now()-start)%5000<250)unread++;document.getElementById('unread').textContent=round?'Agent prêt':unread+' mails non lus';const s=secs();document.getElementById('mood').textContent=round?'🙂':s<60?'🙂':s<105?'😅':s<150?'😰':'🤯';if(!round&&Date.now()>nextPing){nextPing+=9000;toast()}},250);
 urgent(0);
 }
 const urgences=[
-['Le fournisseur appelle','« La livraison de bois est repoussée. On fait quoi ? »','Rappeler et réorganiser le chantier','Passer le voir sur place'],
-['Un client veut décaler','M. Faure : « Jeudi, ce n’est plus possible. »','Chercher un autre créneau dans l’agenda','Appeler toute l’équipe un par un'],
-['Karim vous arrête','« Patron, mes congés, c’est validé ou pas ? »','Vérifier le planning de l’été','Refaire le planning à la main']];
+['Le fournisseur appelle','« La livraison de bois prévue mercredi est repoussée. On fait quoi pour le chantier ? »',['Réorganiser par téléphone (1 h 30)',22.5],['Passer le voir (2 h)',30],3.75],
+['Un client veut déplacer la pose','M. Faure : « Jeudi, je ne pourrai pas être là pour la pose des fenêtres. On peut choisir un autre jour ? »',['Proposer un créneau (1 h)',15],['Appeler toute l’équipe (1 h 30)',22.5],2.5],
+['Karim a une question','« Patron, mes congés d’août sont validés ? Je dois réserver ce soir. »',['Regarder le planning (30 min)',7.5],['Refaire le planning à la main (1 h)',15],1.25]];
+const couts=[[30,'2 h'],[22.5,'1 h 30'],[15,'1 h']];
 function urgent(n){
 if(n===urgences.length)return task();
 const u=urgences[n];frame({t:u[0],mail:u[1]});
 if(round===0){say('Chaque choix vous coûte du temps.');
-btn(u[2]+' (2 h 24)',()=>{penalty+=24;urgent(n+1)},'alt choice');
-btn(u[3]+' (3 h)',()=>{penalty+=30;urgent(n+1)},'alt choice');
+[u[2],u[3]].forEach(c=>btn(c[0],()=>{penalty+=c[1];urgent(n+1)},'alt choice'));
 }else{say('L’agent a préparé la réponse.');
-btn('Relire et valider (24 min)',()=>{penalty+=4;urgent(n+1)});
+btn('Relire et valider ('+u[4]*4+' min)',()=>{penalty+=u[4];urgent(n+1)});
 }
 }
 function frame(k){
@@ -116,15 +117,15 @@ show('<div class="bar"><span id="unread"></span><span id="mood" aria-hidden="tru
 function task(){
 const k=weeks[round][i];frame(k);
 if(round===0){
-say('Ouvrez le bon dossier.');
-['Tarifs','Factures','Notes de réunion'].forEach(d=>btn(d,()=>{if(d===k.doc)answer(k);else{penalty+=6;say('Mauvais dossier : 36 minutes perdues.')}},'alt'));
+say('Ouvrez le bon dossier. Traiter à la main : +'+couts[i][1]+'.');
+['Tarifs','Factures','Notes de réunion'].forEach(d=>btn(d,()=>{if(d===k.doc)answer(k);else{penalty+=9;say('Mauvais dossier : 36 minutes perdues.')}},'alt'));
 }else{
 const z=document.getElementById('zone');
 ['📧 L’agent lit le message','📂 Il ouvre : '+k.doc,'✍️ Il rédige le brouillon','✋ Il attend votre accord'].forEach((t,n)=>z.insertAdjacentHTML('beforeend','<div class="step" style="animation-delay:'+n*.6+'s">'+t+'</div>'));
 setTimeout(()=>{
 document.getElementById('zone').innerHTML='<p><b>L’agent a préparé :</b></p><div class="box">'+k.draft+'</div><p><b>'+k.doc+', sa source :</b></p><div class="box">'+k.src+'</div>';
-btn('Valider et envoyer',()=>{if(k.err){penalty+=16;say('Attention, erreur envoyée ! '+k.err+' 1 h 36 pour rattraper.');lock()}else next()});
-btn('Il y a une erreur',()=>{if(k.err){caught=true;say('Bien vu. '+k.err+' Corrigé avant envoi.');lock()}else{penalty+=6;say('Ce brouillon est juste : 36 minutes perdues.')}},'alt');
+btn('Valider et envoyer',()=>{if(k.err){penalty+=24;say('Attention, erreur envoyée ! '+k.err+' 1 h 36 pour rattraper.');lock()}else next()});
+btn('Il y a une erreur',()=>{if(k.err){caught=true;say('Bien vu. '+k.err+' Corrigé avant envoi.');lock()}else{penalty+=9;say('Ce brouillon est juste : 36 minutes perdues.')}},'alt');
 },2400);
 }
 }
@@ -132,7 +133,7 @@ function lock(){document.getElementById('act').innerHTML='';btn('Continuer',next
 function answer(k){
 document.getElementById('zone').innerHTML='<div class="box">'+k.src+'</div>';
 document.getElementById('act').innerHTML='';say('Quelle réponse envoyez-vous ?');
-[k.ok,...k.bad].sort(()=>Math.random()-.5).forEach(a=>btn(a,()=>{if(a===k.ok)next();else{penalty+=10;say('Erreur : 1 heure pour corriger.')}},'alt choice'));
+[k.ok,...k.bad].sort(()=>Math.random()-.5).forEach(a=>btn(a,()=>{if(a===k.ok){penalty+=couts[i][0];next()}else{penalty+=15;say('Erreur : 1 heure pour corriger.')}},'alt choice'));
 }
 function next(){
 if(++i<3)return task();
@@ -140,7 +141,7 @@ clearInterval(timer);times[round]=secs();
 if(round===0)mid();else end();
 }
 function story(t){
-const late=482+t*6>1080;
+const late=482+t*4>1080;
 return '<h1>'+fmt(t)+'.</h1><h2>'+(late?'Vous terminez après le début du match.':'Terminé. Ce soir, vous serez au match.')+'</h2>'+phone(late?fmt(t):'17 h 45',late?[[0,'Ça a commencé…'],[0,'C’est pas grave. Tu viendras au prochain ?']]:[[0,'Je t’ai vu !! ⚽'],[1,'J’avais promis.']]);
 }
 function mid(){
